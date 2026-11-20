@@ -129,14 +129,14 @@ const superPopColors: Record<string, string> = Object.fromEntries(
 
 const getPopColors = (dimX = activeDimX, dimY = activeDimY) => {
   const overallCentroid = [
-    d3.mean(parsed_data, d => Number(d[dimX + 3])), // mean of x-axis dim
-    d3.mean(parsed_data, d => Number(d[dimY + 3])), // mean of y-axis dim
+    d3.mean(parsed_data, d => +d[dimX + 3]), // mean of x-axis dim
+    d3.mean(parsed_data, d => +d[dimY + 3]), // mean of y-axis dim
   ];
   const popCentroids = d3.rollups(
     parsed_data,
     v => [
-      d3.mean(v, d => Number(d[dimX + 3])), // mean of x-axis dim
-      d3.mean(v, d => Number(d[dimY + 3])), // mean of y-axis dim
+      d3.mean(v, d => +d[dimX + 3]), // mean of x-axis dim
+      d3.mean(v, d => +d[dimY + 3]), // mean of y-axis dim
     ],
     d => d[1] // group by pop
   );
@@ -181,20 +181,27 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
 // #endregion
 
 
-
+// #region axis setup
+const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
+const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
+var activeDimX = +dimXSelect.value;
+var activeDimY = +dimYSelect.value;
 // chart axes, set domain based on the retrieved data
 var x = d3.scaleLinear()
-  .domain(d3.extent(parsed_data, d => Number(d[3])) as [number, number])
+  .domain(d3.extent(parsed_data, d => +d[activeDimX + 3]) as [number, number])
   .range([0, chart_width - 550]);
 const xAxis = chart.append("g")
      .attr("transform", `translate(0, ${chart_height - 100})`)
      .call(d3.axisBottom(x));
 
 var y = d3.scaleLinear()
-  .domain(d3.extent(parsed_data, d => Number(d[4])) as [number, number])
+  .domain(d3.extent(parsed_data, d => +d[activeDimY + 3]) as [number, number])
   .range([chart_height - 100, 0]);
 const yAxis = chart.append("g")
      .call(d3.axisLeft(y));
+// #endregion
+
+
 
 // #region zoom
 var clip = chart.append("defs").append("SVG:clipPath")
@@ -230,7 +237,9 @@ var zoom = d3.zoom<SVGGElement, unknown>()
 chart.call(zoom);
 // #endregion
 
-// draw data points
+
+
+// #region initial data drawing
 var scatter = chart.append("g").attr("clip-path", "url(#clip)");
 scatter.append("g")
        .selectAll("dot")
@@ -238,26 +247,22 @@ scatter.append("g")
        .enter()
        .append("circle")
        .attr("class", d => "dot " + d[1] + " " + d[2]) // add pop and super pop as classes
-       .attr("cx", d => x(+d[3]))
-       .attr("cy", d => y(+d[4]))
+       .attr("cx", d => x(+d[activeDimX + 3]))
+       .attr("cy", d => y(+d[activeDimY + 3]))
        .attr("r", 2.5)
        .on("mouseleave", resetHighlight);
-
+// #endregion
 
 
 
 // #region PC manipulation
-var activeDimX = 0;
-var activeDimY = 1;
-const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
-const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
 dimXSelect.addEventListener("change", async (event) => {
   activeDimX = parseInt((event.target as HTMLSelectElement).value);
   const popColors = getPopColors(activeDimX, activeDimY);
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
-  x.domain(d3.extent(parsed_data, d => Number(d[activeDimX + 3])) as [number, number]);
+  x.domain(d3.extent(parsed_data, d => +d[activeDimX + 3]) as [number, number]);
   xAxis.transition().duration(500).call(d3.axisBottom(x));
 
   // update points
@@ -277,7 +282,7 @@ dimYSelect.addEventListener("change", async (event) => {
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
-  y.domain(d3.extent(parsed_data, d => Number(d[activeDimY + 3])) as [number, number]);
+  y.domain(d3.extent(parsed_data, d => +d[activeDimY + 3]) as [number, number]);
   yAxis.transition().duration(500).call(d3.axisLeft(y));
 
   // update points
@@ -291,7 +296,6 @@ dimYSelect.addEventListener("change", async (event) => {
   // reset zoom
   chart.call(zoom.transform, d3.zoomIdentity);
 });
-
 // #endregion
 
 
