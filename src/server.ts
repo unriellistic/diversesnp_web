@@ -23,7 +23,7 @@ fastify.get('/', (req, reply) => {
 
 fastify.get('/api/pop_desc', (req, reply) => {
   const popToSuperPopMap = sqlite.prepare(
-      'SELECT pop_id, super_pop_id, pop_name FROM pop_desc'
+      'SELECT pop_id, super_pop_id, pop_name FROM pop_desc WHERE pop_id != \'\''
     ).all() as { pop_id: string; super_pop_id: string, pop_name: string }[]
   return reply.type("application/json").send(popToSuperPopMap);
 });

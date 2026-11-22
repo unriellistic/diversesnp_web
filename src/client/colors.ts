@@ -55,7 +55,7 @@ const centroidAngle = (centroid: [number, number], point: [number, number], base
 
 
 // enforce a minimum hue separation within a group of hues
-const separateHues = (hueRecord: Record<string, number>, minSeparation: number = 0.015): Record<string, number> => {
+const separateHues = (hueRecord: Record<string, number>, minSeparation: number = 0.02): Record<string, number> => {
   const hues = Object.values(hueRecord);
   const keys = Object.keys(hueRecord);
 

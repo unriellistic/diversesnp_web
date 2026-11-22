@@ -3,9 +3,29 @@ import * as d3 from "d3";
 import { hueToRGB, centroidAngle, separateHues } from "./colors";
 
 
+// allow user to scroll on the dropdowns (minor UX improvement)
+const scrollDropdown = (select: HTMLSelectElement, event: WheelEvent) => {
+  event.stopPropagation();
+  event.preventDefault();
+  if (event.deltaY > 0) {
+    select.selectedIndex = (select.selectedIndex + 1) % select.options.length;
+  } else if (event.deltaY < 0) {
+    select.selectedIndex = (select.selectedIndex - 1 + select.options.length) % select.options.length;
+  }
+  select.dispatchEvent(new Event("change"));
+};
+
+
 // #region fetching data and setup
 const pop_desc_raw = await (await fetch("/api/pop_desc")).json() as Record<string, string>[];
 const popToName = Object.fromEntries(pop_desc_raw.map(entry => [entry.pop_id, entry.pop_name]));
+const superPopToName = {
+  AMR: "Americas",
+  EUR: "Europe",
+  AFR: "Africa",
+  SAS: "South Asia",
+  EAS: "East Asia"
+} as Record<string, string>;
 const popToSuperPop = Object.fromEntries(pop_desc_raw.map(entry => [entry.pop_id, entry.super_pop_id]));
 const superPopToPops = Object.entries(popToSuperPop).reduce((acc, [pop, superPop]) => {
     if (!acc[superPop]) {
@@ -17,8 +37,9 @@ const superPopToPops = Object.entries(popToSuperPop).reduce((acc, [pop, superPop
 
 
 // chart setup
-const chart_width = 1200;
-const chart_height = 700;
+const chart_width = window.innerWidth;
+const axis_width = 600;
+const chart_height = 600;
 
 const chart = d3.select("#chart")
                 .append("svg").attr("width", chart_width).attr("height", chart_height)
@@ -146,7 +167,6 @@ const getPopColors = (dimX = activeDimX, dimY = activeDimY) => {
       centroidAngle(overallCentroid as [number, number], popCentroid as [number, number]),
     ])
   ));
-  console.log(popHues);
   const popColors = Object.fromEntries(
     Object.entries(popHues).map(([pop, hue]) => [pop, hueToRGB(hue)])
   );
@@ -161,6 +181,16 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
          .transition("colorChange")
          .duration(500)
          .attr("fill", d => superPopColors[d[2]]);
+    chart.selectAll<SVGGElement, string>(".legend.superPopLegend")
+         .select("circle")
+         .transition("resize")
+         .duration(500)
+         .attr("r", 5);
+    chart.selectAll<SVGGElement, string>(".legend.popLegend")
+         .select("circle")
+         .transition("resize")
+         .duration(500)
+         .attr("r", 0);
   } else if (colorBy === "pop") {
     chart.selectAll(".dot")
          .data(parsed_data)
@@ -168,13 +198,17 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
          .transition("colorChange")
          .duration(500)
          .attr("fill", d => popColors[d[1]]);
-
+    chart.selectAll<SVGGElement, string>(".legend.superPopLegend")
+         .select("circle")
+         .transition("resize")
+         .duration(500)
+         .attr("r", 0);
     chart.selectAll<SVGGElement, string>(".legend.popLegend")
          .select("circle")
          .transition("colorChange")
          .duration(500)
-         .attr("fill", d => popColors[d]);
-         
+         .attr("fill", d => popColors[d])
+         .attr("r", 5);
 
   }
 }
@@ -184,12 +218,14 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
 // #region axis setup
 const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
 const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
+dimXSelect.addEventListener("wheel", (event) => scrollDropdown(dimXSelect, event));
+dimYSelect.addEventListener("wheel", (event) => scrollDropdown(dimYSelect, event));
 var activeDimX = +dimXSelect.value;
 var activeDimY = +dimYSelect.value;
 // chart axes, set domain based on the retrieved data
 var x = d3.scaleLinear()
   .domain(d3.extent(parsed_data, d => +d[activeDimX + 3]) as [number, number])
-  .range([0, chart_width - 550]);
+  .range([0, axis_width]);
 const xAxis = chart.append("g")
      .attr("transform", `translate(0, ${chart_height - 100})`)
      .call(d3.axisBottom(x));
@@ -207,13 +243,13 @@ const yAxis = chart.append("g")
 var clip = chart.append("defs").append("SVG:clipPath")
                 .attr("id", "clip")
                 .append("SVG:rect")
-                .attr("width", chart_width - 550)
+                .attr("width", axis_width)
                 .attr("height", chart_height - 100)
                 .attr("x", 0)
                 .attr("y", 0);
 
 chart.append("rect")
-      .attr("width", chart_width - 550)
+      .attr("width", axis_width)
       .attr("height", chart_height - 100)
       .style("fill", "none")
       .style("pointer-events", "all")
@@ -232,7 +268,7 @@ var updateOnZoom = (event: any) => {
 }
 var zoom = d3.zoom<SVGGElement, unknown>()
   .scaleExtent([0.5, 20])  // Limit zoom scale
-  .extent([[0, 0], [chart_width - 550, chart_height - 100]])
+  .extent([[0, 0], [axis_width, chart_height - 100]])
   .on("zoom", updateOnZoom);
 chart.call(zoom);
 // #endregion
@@ -309,69 +345,81 @@ colorTypeSelect.addEventListener("change", (event) => {
   const selectedColorType = (event.target as HTMLSelectElement).value;
   setChartColoring(selectedColorType, popColors);
 });
+colorTypeSelect.addEventListener("wheel", (event) => scrollDropdown(colorTypeSelect, event));
 
 
 // #region legends
-const superPopLegend = chart.append("g")
-     .selectAll("legend")
-     .data(Object.keys(superPopColors))
-     .enter()
-     .append("g")
-     .attr("class", d => "legend superPopLegend " + d)
-     .attr("transform", (d, i) => `translate(0, ${i * 25})`)
-     .on("mouseover", (event, d) => highlightSuperPop(d))
-     .on("mouseleave", resetHighlight);
-
-// invisible hit area behind the circle and label
-superPopLegend.append("rect")
-  .attr("x", chart_width - 610)
-  .attr("y", -10)
-  .attr("width", 55)   // wide enough to cover the longest label
-  .attr("height", 20)
-  .style("fill", "transparent");
-     
-superPopLegend.append("circle")
-      .attr("cx", chart_width - 600)
-      .attr("r", 5)
-      .attr("fill", d => superPopColors[d])
-
-superPopLegend.append("text")
-      .attr("x", chart_width - 590)
-      .attr("dy", 4)
+var x_offset = 0;
+var y_offset = 0;
+for (const superPop in superPopToPops) {
+  // check if we've hit the bottom of the chart and need to adjust the x_offset
+  if (y_offset > chart_height - 200) {
+    x_offset += 300;
+    y_offset = 0;
+  }
+  const superPopLegend = chart.append("g")
+       .data([superPop])
+       .attr("class", "legend superPopLegend " + superPop)
+       .attr("transform", `translate(${axis_width + 50 + x_offset}, ${y_offset})`)
+       .on("mouseover", (event, d) => highlightSuperPop(superPop))
+       .on("mouseleave", resetHighlight);
+  
+  // invisible hit area behind the circle and label
+  superPopLegend.append("rect")
+    .attr("y", -10)
+    .attr("width", 55)   // wide enough to cover the longest label
+    .attr("height", 20)
+    .style("fill", "transparent");
+      
+  superPopLegend.append("circle")
+        .attr("cx", 10)
+        .attr("r", 5)
+        .attr("fill", d => superPopColors[d]);
+  
+  superPopLegend.append("text")
+      .attr("x", 20)
+      .attr("dy", 6)
       .style("fill", d3.select("label").style("color")) // match the text color to light/dark theme
-      .style("font-size", "14px")
-      .text(d => d)
+      .style("font-size", "18px")
+      .style("font-weight", "bold")
+      .text(d => superPopToName[d])
       .attr("text-anchor", "left");
+  
+  y_offset += 30;
 
+  for (const pop of superPopToPops[superPop]) {
+    const popLegend = chart.append("g")
+      .data([pop])
+      .attr("class", "legend popLegend " + pop)
+      .attr("transform", `translate(${axis_width + 50 + x_offset}, ${y_offset})`)
+      .on("mouseover", (event, d) => highlightPop(pop))
+      .on("mouseleave", resetHighlight);
 
-const popLegend = chart.append("g")
-     .selectAll("legend")
-     .data(Object.keys(popColors))
-     .enter()
-     .append("g")
-     .attr("class", d => "legend popLegend " + d)
-     .attr("transform", (d, i) => `translate(0, ${i * 25})`)
-     .on("mouseover", (event, d) => highlightPop(d))
-     .on("mouseleave", resetHighlight);
+    // invisible hit area behind the circle and label
+    popLegend.append("rect")
+      .attr("y", -10)
+      .attr("width", 55)   // wide enough to cover the longest label
+      .attr("height", 20)
+      .style("fill", "transparent");
 
-// invisible hit area behind the circle and label
-popLegend.append("rect")
-  .attr("x", chart_width - 510)
-  .attr("y", -12.5)
-  .attr("width", 60)   // wide enough to cover the longest label
-  .attr("height", 20)
-  .style("fill", "transparent");
-     
-popLegend.append("circle")
-      .attr("cx", chart_width - 500)
+    popLegend.append("circle")
+      .attr("cx", 10)
       .attr("r", 5)
       .attr("fill", d => popColors[d]);
 
-popLegend.append("text")
-      .attr("x", chart_width - 490)
-      .attr("dy", 5)
+    popLegend.append("text")
+      .attr("x", 20)
+      .attr("dy", 6)
       .style("fill", d3.select("label").style("color")) // match the text color to light/dark theme
       .style("font-size", "14px")
       .text(d => popToName[d])
       .attr("text-anchor", "left");
+
+    y_offset += 25;
+  }
+  y_offset += 20;
+}
+
+// force update the chart coloring to show/hide relevant legends
+setChartColoring(colorTypeSelect.value, popColors);
 // #endregion
