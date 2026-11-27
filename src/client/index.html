@@ -8,8 +8,19 @@
   </head>
   <body style="max-width: none;">
     <h1>DiverseSNP</h1>
-
+    
     <div style="display: flex; gap: 1rem;">
+      <div style="display: flex; flex-direction: column;">
+        <label for="subset">Continent:</label>
+        <select name="subset" id="subset">
+          <option value="ALL" selected>All</option>
+          <option value="AFR">Africa</option>
+          <option value="EUR">Europe</option>
+          <option value="EAS">East Asia</option>
+          <option value="SAS">South Asia</option>
+          <option value="AMR">Americas</option>
+        </select>
+      </div>
       <div style="display: flex; flex-direction: column;">
         <label for="color_type">Color by:</label>
         <select name="color_type" id="color_type">

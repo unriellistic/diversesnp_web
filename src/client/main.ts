@@ -2,7 +2,7 @@ import * as d3 from "d3";
 
 import { hueToRGB, centroidAngle, separateHues } from "./colors";
 
-
+// #region dropdowns setup
 // allow user to scroll on the dropdowns (minor UX improvement)
 const scrollDropdown = (select: HTMLSelectElement, event: WheelEvent) => {
   event.stopPropagation();
@@ -14,6 +14,16 @@ const scrollDropdown = (select: HTMLSelectElement, event: WheelEvent) => {
   }
   select.dispatchEvent(new Event("change"));
 };
+const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
+const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
+const subsetSelect = document.getElementById("subset") as HTMLSelectElement;
+dimXSelect.addEventListener("wheel", (event) => scrollDropdown(dimXSelect, event));
+dimYSelect.addEventListener("wheel", (event) => scrollDropdown(dimYSelect, event));
+subsetSelect.addEventListener("wheel", (event) => scrollDropdown(subsetSelect, event));
+var activeDimX = +dimXSelect.value;
+var activeDimY = +dimYSelect.value;
+var activeSubset = subsetSelect.value;
+// #endregion
 
 
 // #region fetching data and setup
@@ -58,8 +68,16 @@ const response = await fetch("/api/data", {
 });
 const chart_data = await response.text();
 const parsed_data = d3.csvParseRows(chart_data);
-// #endregion
 
+const data_subsets = {
+  ALL: parsed_data.filter(d => d[3] === "ALL"),
+  AMR: parsed_data.filter(d => d[3] === "AMR"),
+  EUR: parsed_data.filter(d => d[3] === "EUR"),
+  AFR: parsed_data.filter(d => d[3] === "AFR"),
+  SAS: parsed_data.filter(d => d[3] === "SAS"),
+  EAS: parsed_data.filter(d => d[3] === "EAS"),
+} as Record<string, string[][]>;
+// #endregion
 
 
 // #region highlighting events
@@ -148,16 +166,16 @@ const superPopColors: Record<string, string> = Object.fromEntries(
   Object.entries(superPopHues).map(([superPop, hue]) => [superPop, hueToRGB(hue)])
 );
 
-const getPopColors = (dimX = activeDimX, dimY = activeDimY) => {
+const getPopColors = (dimX = activeDimX, dimY = activeDimY, subset = activeSubset) => {
   const overallCentroid = [
-    d3.mean(parsed_data, d => +d[dimX + 3]), // mean of x-axis dim
-    d3.mean(parsed_data, d => +d[dimY + 3]), // mean of y-axis dim
+    d3.mean(data_subsets[subset], d => +d[dimX + 4]), // mean of x-axis dim
+    d3.mean(data_subsets[subset], d => +d[dimY + 4]), // mean of y-axis dim
   ];
   const popCentroids = d3.rollups(
-    parsed_data,
+    data_subsets[subset],
     v => [
-      d3.mean(v, d => +d[dimX + 3]), // mean of x-axis dim
-      d3.mean(v, d => +d[dimY + 3]), // mean of y-axis dim
+      d3.mean(v, d => +d[dimX + 4]), // mean of x-axis dim
+      d3.mean(v, d => +d[dimY + 4]), // mean of y-axis dim
     ],
     d => d[1] // group by pop
   );
@@ -173,10 +191,9 @@ const getPopColors = (dimX = activeDimX, dimY = activeDimY) => {
   return popColors;
 }
 
-const setChartColoring = (colorBy: string, popColors: Record<string, string>) => {
+const setChartColoring = (colorBy: string, popColors: Record<string, string>, subset = activeSubset) => {
   if (colorBy === "super_pop") {
-    chart.selectAll(".dot")
-         .data(parsed_data)
+    chart.selectAll<SVGCircleElement, string[]>(".dot")
          .on("mouseover", (event, d) => highlightSuperPop(d[2]))
          .transition("colorChange")
          .duration(500)
@@ -192,8 +209,7 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
          .duration(500)
          .attr("r", 0);
   } else if (colorBy === "pop") {
-    chart.selectAll(".dot")
-         .data(parsed_data)
+    chart.selectAll<SVGCircleElement, string[]>(".dot")
          .on("mouseover", (event, d) => highlightPop(d[1]))
          .transition("colorChange")
          .duration(500)
@@ -216,22 +232,16 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>) =>
 
 
 // #region axis setup
-const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
-const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
-dimXSelect.addEventListener("wheel", (event) => scrollDropdown(dimXSelect, event));
-dimYSelect.addEventListener("wheel", (event) => scrollDropdown(dimYSelect, event));
-var activeDimX = +dimXSelect.value;
-var activeDimY = +dimYSelect.value;
 // chart axes, set domain based on the retrieved data
 var x = d3.scaleLinear()
-  .domain(d3.extent(parsed_data, d => +d[activeDimX + 3]) as [number, number])
+  .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number])
   .range([0, axis_width]);
 const xAxis = chart.append("g")
      .attr("transform", `translate(0, ${chart_height - 100})`)
      .call(d3.axisBottom(x));
 
 var y = d3.scaleLinear()
-  .domain(d3.extent(parsed_data, d => +d[activeDimY + 3]) as [number, number])
+  .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number])
   .range([chart_height - 100, 0]);
 const yAxis = chart.append("g")
      .call(d3.axisLeft(y));
@@ -263,8 +273,8 @@ var updateOnZoom = (event: any) => {
   yAxis.call(d3.axisLeft(newY));
 
   chart.selectAll<SVGCircleElement, string[]>(".dot")
-       .attr("cx", d => newX(+d[activeDimX + 3]))
-       .attr("cy", d => newY(+d[activeDimY + 3]));
+       .attr("cx", d => newX(+d[activeDimX + 4]))
+       .attr("cy", d => newY(+d[activeDimY + 4]));
 }
 var zoom = d3.zoom<SVGGElement, unknown>()
   .scaleExtent([0.5, 20])  // Limit zoom scale
@@ -276,17 +286,55 @@ chart.call(zoom);
 
 
 // #region initial data drawing
-var scatter = chart.append("g").attr("clip-path", "url(#clip)");
-scatter.append("g")
-       .selectAll("dot")
-       .data(parsed_data)
-       .enter()
-       .append("circle")
-       .attr("class", d => "dot " + d[1] + " " + d[2]) // add pop and super pop as classes
-       .attr("cx", d => x(+d[activeDimX + 3]))
-       .attr("cy", d => y(+d[activeDimY + 3]))
-       .attr("r", 2.5)
-       .on("mouseleave", resetHighlight);
+const scatter = chart.append("g").attr("clip-path", "url(#clip)");
+const dotLayer = scatter.append("g");
+const updateDots = (subset = activeSubset) => {
+  const dots = dotLayer.selectAll<SVGCircleElement, string[]>("circle")
+       .data(data_subsets[subset], d => d[0])
+       .join(
+        enter => enter.append("circle")
+        .attr("cx", d => x(+d[activeDimX + 4]))
+        .attr("cy", d => y(+d[activeDimY + 4]))
+        .on("mouseleave", resetHighlight)
+        .transition("enter")
+        .duration(500)
+        .attr("r", 2.5),
+        update => update
+        .transition("positionChange")
+        .duration(500)
+        .attr("r", 2.5)
+        .attr("cx", d => x(+d[activeDimX + 4]))
+        .attr("cy", d => y(+d[activeDimY + 4])),
+        exit => exit.remove()
+       )
+       .attr("class", d => "dot " + d[1] + " " + d[2])
+       .attr("data-sample", d => d[0]);
+};
+updateDots();
+// #endregion
+
+
+// #region subset manipulation
+subsetSelect.addEventListener("change", (event) => {
+  activeSubset = subsetSelect.value;
+  if (activeSubset != "ALL") {
+    // change coloring method to population and lock it
+    colorTypeSelect.value = "pop";
+    colorTypeSelect.disabled = true;
+    colorTypeSelect.dispatchEvent(new Event("change"));
+  } else {
+    colorTypeSelect.disabled = false;
+  }
+
+  popColors = getPopColors();
+  x.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number]);
+  y.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number]);
+  xAxis.transition("positionChange").duration(500).call(d3.axisBottom(x));
+  yAxis.transition("positionChange").duration(500).call(d3.axisLeft(y));
+  updateDots();
+  setChartColoring("pop", popColors);
+  // chart.call(zoom.transform, d3.zoomIdentity);
+});
 // #endregion
 
 
@@ -298,15 +346,15 @@ dimXSelect.addEventListener("change", async (event) => {
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
-  x.domain(d3.extent(parsed_data, d => +d[activeDimX + 3]) as [number, number]);
+  x.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number]);
   xAxis.transition().duration(500).call(d3.axisBottom(x));
 
   // update points
   await chart.selectAll<SVGCircleElement, string[]>(".dot")
        .transition("positionChange")
        .duration(500)
-       .attr("cx", d => x(+d[activeDimX + 3]))
-       .attr("cy", d => y(+d[activeDimY + 3]))
+       .attr("cx", d => x(+d[activeDimX + 4]))
+       .attr("cy", d => y(+d[activeDimY + 4]))
        .end();
 
   // reset zoom
@@ -318,15 +366,15 @@ dimYSelect.addEventListener("change", async (event) => {
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
-  y.domain(d3.extent(parsed_data, d => +d[activeDimY + 3]) as [number, number]);
+  y.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number]);
   yAxis.transition().duration(500).call(d3.axisLeft(y));
 
   // update points
   await chart.selectAll<SVGCircleElement, string[]>(".dot")
        .transition("positionChange")
        .duration(500)
-       .attr("cx", d => x(+d[activeDimX + 3]))
-       .attr("cy", d => y(+d[activeDimY + 3]))
+       .attr("cx", d => x(+d[activeDimX + 4]))
+       .attr("cy", d => y(+d[activeDimY + 4]))
        .end();
 
   // reset zoom

@@ -45,7 +45,7 @@ fastify.post('/api/data', {
     'SELECT pop_id FROM sample2pop WHERE sample_id = ?'
   );
   const pcaValue = sqlite.prepare(
-    'SELECT value FROM pca WHERE sample_id = ? AND dim = ?'
+    'SELECT value FROM pca WHERE sample_id = ? AND dim = ? AND subset = ?'
   );
 
   if (sample_ids.length === 0) {
@@ -71,21 +71,31 @@ fastify.post('/api/data', {
 
   for (const sample_id of sample_ids) {
     const samplePop = sampleToPop.get(sample_id) as
-      | { pop_id: unknown }
+      | { pop_id: string }
       | undefined;
     if (!samplePop) continue;
+    const super_pop_id = popToSuperPopMap.get(samplePop.pop_id) as string;
 
     const values: number[] = [];
     for (const dim of dims) {
-      const row = pcaValue.get(sample_id, dim) as
+      const row = pcaValue.get(sample_id, dim, "ALL") as
         | { value: unknown }
         | undefined;
       if (row) values.push(row.value as number);
     }
 
-    const super_pop_id = popToSuperPopMap.get(samplePop.pop_id as string);
+    result.push([sample_id, samplePop.pop_id, super_pop_id, "ALL", ...values]);
 
-    result.push([sample_id, samplePop.pop_id, super_pop_id, ...values]);
+    // get subset-specific PCA data
+    const subsetToPull = super_pop_id;
+    const subsetValues: number[] = [];
+    for (const dim of dims) {
+      const row = pcaValue.get(sample_id, dim, subsetToPull) as
+        | { value: unknown }
+        | undefined;
+      if (row) subsetValues.push(row.value as number);
+    }
+    result.push([sample_id, samplePop.pop_id, super_pop_id, subsetToPull, ...subsetValues]);
   }
 
   
