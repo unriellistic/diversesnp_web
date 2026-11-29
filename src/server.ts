@@ -10,16 +10,22 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 // #region server setup
 const fastify = Fastify().withTypeProvider<TypeBoxTypeProvider>();
 const sqlite = new DatabaseSync('diversesnp.db', { readOnly: true });
+const isDev = process.argv.includes('--dev');
 
 await fastify.register(FastifyVite, {
   root: resolve(import.meta.dirname, '..'), // where to look for vite.config.js
-  dev: process.argv.includes('--dev'),
+  dev: isDev,
   spa: true,
-  // simple template function to replace <%= ts_route %> with the actual route - for testing during the trial
+  // index.html uses HTML comment placeholders (<!--text-->, <!--ts_script-->)
+  // which Vite's build parser ignores, so they survive into dist/client/index.html
+  // unchanged; we fill them in at request time in both dev and production.
   createHtmlFunction(source, scope, config) {
     // @ts-expect-error
-    return ({ts_route}) => {
-      return source.replace('<%= ts_route %>', ts_route);
+    return ({ts_route, text}) => {
+      return source
+        .replace('<!--text-->', text)
+        .replace('<!--ts_script-->',
+          `<script type="module" src="/${ts_route}${isDev ? '.ts' : '.js'}"></script>`);
     }
   }
 });
@@ -29,22 +35,49 @@ await fastify.register(FastifyVite, {
 // #region routes
 fastify.get('/', (req, reply) => {
   reply.type('text/html');
-  return reply.html({ts_route: 'main'});
+  return reply.html({
+    ts_route: 'main',
+    text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>Hover over a point or label to highlight it.</p>`
+  });
 });
 
 fastify.get('/test1', (req, reply) => {
   reply.type('text/html');
-  return reply.html({ts_route: 'control'});
+  return reply.html({
+    ts_route: 'control',
+    text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>Hover over a point or label to highlight it.</p>`
+  });
+});
+
+fastify.get('/test2', (req, reply) => {
+  reply.type('text/html');
+  return reply.html({
+    ts_route: 'test_colors',
+    text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>Hover over a point or label to highlight it.</p>
+    <p>Use the dropdown to toggle between a color scheme based on individual ancestries or large continental groups.</p>`
+  });
 });
 
 fastify.get('/test3', (req, reply) => {
   reply.type('text/html');
-  return reply.html({ts_route: 'test_continents'});
+  return reply.html({
+    ts_route: 'test_continents',
+    text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>Hover over a point or label to highlight it.</p>
+    <p>Use the dropdown to toggle between viewing the diversity of the whole world or individual continents.</p>`
+  });
 });
 
 fastify.get('/test4', (req, reply) => {
   reply.type('text/html');
-  return reply.html({ts_route: 'test_pcs'});
+  return reply.html({ts_route: 'test_pcs',
+    text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>Hover over a point or label to highlight it.</p>
+    <p>Use the dropdown to toggle between different dimensions of the data, which represent different aspects of diversity.</p>`
+  });
 });
 // #endregion
 
