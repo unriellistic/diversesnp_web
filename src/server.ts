@@ -7,6 +7,7 @@ import { Type } from '@fastify/type-provider-typebox'
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 
 
+// #region server setup
 const fastify = Fastify().withTypeProvider<TypeBoxTypeProvider>();
 const sqlite = new DatabaseSync('diversesnp.db', { readOnly: true });
 
@@ -14,13 +15,41 @@ await fastify.register(FastifyVite, {
   root: resolve(import.meta.dirname, '..'), // where to look for vite.config.js
   dev: process.argv.includes('--dev'),
   spa: true,
+  // simple template function to replace <%= ts_route %> with the actual route - for testing during the trial
+  createHtmlFunction(source, scope, config) {
+    // @ts-expect-error
+    return ({ts_route}) => {
+      return source.replace('<%= ts_route %>', ts_route);
+    }
+  }
 });
+// #endregion
 
 
+// #region routes
 fastify.get('/', (req, reply) => {
-  return reply.html()
+  reply.type('text/html');
+  return reply.html({ts_route: 'main'});
 });
 
+fastify.get('/test1', (req, reply) => {
+  reply.type('text/html');
+  return reply.html({ts_route: 'control'});
+});
+
+fastify.get('/test3', (req, reply) => {
+  reply.type('text/html');
+  return reply.html({ts_route: 'test_continents'});
+});
+
+fastify.get('/test4', (req, reply) => {
+  reply.type('text/html');
+  return reply.html({ts_route: 'test_pcs'});
+});
+// #endregion
+
+
+// #region API routes
 fastify.get('/api/pop_desc', (req, reply) => {
   const popToSuperPopMap = sqlite.prepare(
       'SELECT pop_id, super_pop_id, pop_name FROM pop_desc WHERE pop_id != \'\''
@@ -106,6 +135,10 @@ fastify.post('/api/data', {
 
   return reply.type('text/csv').send(csv);
 });
+// #endregion
 
+
+// #region server start
 await fastify.vite.ready();
 await fastify.listen({ port: 3000 });
+// #endregion

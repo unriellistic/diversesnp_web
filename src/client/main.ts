@@ -17,9 +17,11 @@ const scrollDropdown = (select: HTMLSelectElement, event: WheelEvent) => {
 const dimXSelect = document.getElementById("x_axis") as HTMLSelectElement;
 const dimYSelect = document.getElementById("y_axis") as HTMLSelectElement;
 const subsetSelect = document.getElementById("subset") as HTMLSelectElement;
+const colorTypeSelect = document.getElementById("color_type") as HTMLSelectElement;
 dimXSelect.addEventListener("wheel", (event) => scrollDropdown(dimXSelect, event));
 dimYSelect.addEventListener("wheel", (event) => scrollDropdown(dimYSelect, event));
 subsetSelect.addEventListener("wheel", (event) => scrollDropdown(subsetSelect, event));
+colorTypeSelect.addEventListener("wheel", (event) => scrollDropdown(colorTypeSelect, event));
 var activeDimX = +dimXSelect.value;
 var activeDimY = +dimYSelect.value;
 var activeSubset = subsetSelect.value;
@@ -316,7 +318,7 @@ updateDots();
 
 // #region subset manipulation
 subsetSelect.addEventListener("change", (event) => {
-  activeSubset = subsetSelect.value;
+  activeSubset = (event.target as HTMLSelectElement).value;
   if (activeSubset != "ALL") {
     // change coloring method to population and lock it
     colorTypeSelect.value = "pop";
@@ -386,14 +388,11 @@ dimYSelect.addEventListener("change", async (event) => {
 
 // set initial coloring
 var popColors = getPopColors();
-
-const colorTypeSelect = document.getElementById("color_type") as HTMLSelectElement;
 setChartColoring(colorTypeSelect.value, popColors);
 colorTypeSelect.addEventListener("change", (event) => {
   const selectedColorType = (event.target as HTMLSelectElement).value;
   setChartColoring(selectedColorType, popColors);
 });
-colorTypeSelect.addEventListener("wheel", (event) => scrollDropdown(colorTypeSelect, event));
 
 
 // #region legends

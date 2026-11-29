@@ -9,8 +9,8 @@
   <body style="max-width: none;">
     <h1>DiverseSNP</h1>
     
-    <div style="display: flex; gap: 1rem;">
-      <div style="display: flex; flex-direction: column;">
+    <div id="controls" style="display: flex; gap: 1rem;">
+      <div id="subset-box" style="display: flex; flex-direction: column;">
         <label for="subset">Continent:</label>
         <select name="subset" id="subset">
           <option value="ALL" selected>All</option>
@@ -21,7 +21,7 @@
           <option value="AMR">Americas</option>
         </select>
       </div>
-      <div style="display: flex; flex-direction: column;">
+      <div id="color-box" style="display: flex; flex-direction: column;">
         <label for="color_type">Color by:</label>
         <select name="color_type" id="color_type">
           <option value="super_pop" selected>Continent</option>
@@ -29,7 +29,7 @@
         </select>
       </div>
 
-      <div style="display: flex; flex-direction: column;">
+      <div id="x-axis-box" style="display: flex; flex-direction: column;">
         <label for="x_axis">X-axis:</label>
         <select name="x_axis" id="x_axis">
           <option value=0 selected>PC1</option>
@@ -38,7 +38,7 @@
           <option value=3>PC4</option>
         </select>
       </div>
-      <div style="display: flex; flex-direction: column;">
+      <div id="y-axis-box" style="display: flex; flex-direction: column;">
         <label for="y_axis">Y-axis:</label>
         <select name="y_axis" id="y_axis">
           <option value=0>PC1</option>
@@ -51,6 +51,6 @@
 
 
     <div id="chart"></div>
-    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/<%= ts_route %>.ts"></script>
   </body>
 </html>
