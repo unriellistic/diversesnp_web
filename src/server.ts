@@ -173,5 +173,5 @@ fastify.post('/api/data', {
 
 // #region server start
 await fastify.vite.ready();
-await fastify.listen({ port: 3000 });
+await fastify.listen({ port: 3000, host: process.env.FASTIFY_ADDRESS ?? '127.0.0.1' });
 // #endregion
