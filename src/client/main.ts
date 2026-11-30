@@ -48,6 +48,11 @@ const superPopToPops = Object.entries(popToSuperPop).reduce((acc, [pop, superPop
   }, {} as Record<string, string[]>);
 
 
+// get variation levels of each PC
+const variation = await (await fetch("/api/variation"))
+                  .json() as { subset: string, dim: number, value: number }[];
+
+
 // chart setup
 const chart_width = window.innerWidth;
 const axis_width = 600;
@@ -239,14 +244,40 @@ var x = d3.scaleLinear()
   .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number])
   .range([0, axis_width]);
 const xAxis = chart.append("g")
-     .attr("transform", `translate(0, ${chart_height - 100})`)
+     .attr("transform", `translate(25, ${chart_height - 100})`)
      .call(d3.axisBottom(x));
+     
 
 var y = d3.scaleLinear()
   .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number])
   .range([chart_height - 100, 0]);
-const yAxis = chart.append("g")
-     .call(d3.axisLeft(y));
+  const yAxis = chart.append("g")
+  .attr("transform", `translate(25, 0)`)
+  .call(d3.axisLeft(y));
+  
+  
+// function to get the variation percentage for a given subset and dimension
+// truncate to 3 decimal places for readability
+const getVariationPct = (dim: number, subset = activeSubset) => {
+  const varValue = variation.find(v => v.subset === subset && v.dim === dim)?.value ?? 0;
+  return (varValue * 100).toFixed(3);
+};
+  
+// axis labels
+const xLabel = chart.append("text")
+                    .attr("x", axis_width / 2 + 25)
+                    .attr("y", chart_height - 60)
+                    .attr("text-anchor", "middle")
+                    .style("fill", d3.select("label").style("color")) // match the text color to light/dark theme
+                    .text(`PC${activeDimX + 1} (${getVariationPct(activeDimX)}% of total genetic variation)`);
+
+const yLabel = chart.append("text")
+                    .attr("x", -chart_height / 2 + 50)
+                    .attr("y", -35)
+                    .attr("text-anchor", "middle")
+                    .attr("transform", "rotate(-90)")
+                    .style("fill", d3.select("label").style("color")) // match the text color to light/dark theme
+                    .text(`PC${activeDimY + 1} (${getVariationPct(activeDimY)}% of total genetic variation)`);
 // #endregion
 
 
@@ -257,7 +288,7 @@ var clip = chart.append("defs").append("SVG:clipPath")
                 .append("SVG:rect")
                 .attr("width", axis_width)
                 .attr("height", chart_height - 100)
-                .attr("x", 0)
+                .attr("x", 25)
                 .attr("y", 0);
 
 chart.append("rect")
@@ -328,6 +359,10 @@ subsetSelect.addEventListener("change", (event) => {
     colorTypeSelect.disabled = false;
   }
 
+  // update axis labels
+  xLabel.text(`PC${activeDimX + 1} (${getVariationPct(activeDimX)}% of total genetic variation)`);
+  yLabel.text(`PC${activeDimY + 1} (${getVariationPct(activeDimY)}% of total genetic variation)`);
+
   popColors = getPopColors();
   x.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number]);
   y.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number]);
@@ -348,6 +383,7 @@ dimXSelect.addEventListener("change", async (event) => {
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
+  xLabel.text(`PC${activeDimX + 1} (${getVariationPct(activeDimX)}% of total genetic variation)`);
   x.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number]);
   xAxis.transition().duration(500).call(d3.axisBottom(x));
 
@@ -368,6 +404,7 @@ dimYSelect.addEventListener("change", async (event) => {
   setChartColoring(colorTypeSelect.value, popColors);
 
   // update axes
+  yLabel.text(`PC${activeDimY + 1} (${getVariationPct(activeDimY)}% of total genetic variation)`);
   y.domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number]);
   yAxis.transition().duration(500).call(d3.axisLeft(y));
 

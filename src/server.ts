@@ -90,6 +90,28 @@ fastify.get('/api/pop_desc', (req, reply) => {
   return reply.type("application/json").send(popToSuperPopMap);
 });
 
+fastify.get('/api/variation', (req, reply) => {
+  const variation = sqlite.prepare(
+    'SELECT * FROM variation ORDER BY subset, dim'
+  ).all() as { subset: string, dim: number, value: number }[];
+
+  return reply.type("application/json").send(variation);
+
+  // group rows by subset, preserving dim order within each subset
+  // const bySubset = new Map<string, number[]>();
+  // for (const { subset, value } of variation) {
+  //   const values = bySubset.get(subset);
+  //   if (values) values.push(value);
+  //   else bySubset.set(subset, [value]);
+  // }
+
+  // const csv = [...bySubset.entries()]
+  //   .map(([subset, values]) => [subset, ...values].join(','))
+  //   .join('\n');
+
+  // return reply.type('text/csv').send(csv);
+});
+
 fastify.post('/api/data', {
   schema: {
     body: Type.Object({
