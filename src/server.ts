@@ -21,10 +21,15 @@ await fastify.register(FastifyVite, {
   // unchanged; we fill them in at request time in both dev and production.
   createHtmlFunction(source, scope, config) {
     // @ts-expect-error
-    return ({ts_route, text}) => {
+    return ({ts_route, text, data}) => {
+      // data, when present, is injected as a global the page script can read
+      const dataScript = data !== undefined
+        ? `<script>window.__TRIAL_DATA__ = ${JSON.stringify(data)};</script>`
+        : '';
       return source
         .replace('<!--text-->', text)
         .replace('<!--ts_script-->',
+          dataScript +
           `<script type="module" src="/${ts_route}${isDev ? '.ts' : '.js'}"></script>`);
     }
   }
@@ -79,6 +84,32 @@ fastify.get('/test4', (req, reply) => {
     <p>Use the dropdown to toggle between different dimensions of the data, which represent different aspects of diversity.</p>`
   });
 });
+
+// Trial participant assignment: the first visitor to /trial_navigation gets
+// /test1, the second /test2, and so on, cycling. The assignment is stored in a
+// cookie so each participant keeps the same test page across visits.
+const TEST_ROUTES = ['/test1', '/test2', '/test3', '/test4'];
+let participantCount = 0;
+
+fastify.get('/trial_navigation', (req, reply) => {
+  reply.type('text/html');
+
+  // read the existing assignment from the cookie, if any
+  const match = /(?:^|;\s*)trial_assignment=(\d+)/.exec(req.headers.cookie ?? '');
+  let idx = match ? parseInt(match[1], 10) : NaN;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= TEST_ROUTES.length) {
+    // new participant: assign the next test page and set the cookie (30 days)
+    idx = participantCount++ % TEST_ROUTES.length;
+    reply.header('Set-Cookie',
+      `trial_assignment=${idx}; Path=/; Max-Age=2592000; SameSite=Lax`);
+  }
+
+  return reply.html({
+    ts_route: 'navigation',
+    text: "",
+    data: { testUrl: TEST_ROUTES[idx] }
+  });
+})
 // #endregion
 
 

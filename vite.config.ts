@@ -4,7 +4,7 @@ import viteFastify from '@fastify/vite/plugin';
 const clientRoot = resolve(import.meta.dirname, 'src/client');
 
 // Client modules loaded dynamically per route (see ts_route in server.ts).
-const clientEntries = ['main', 'control', 'test_colors', 'test_continents', 'test_pcs'];
+const clientEntries = ['main', 'control', 'test_colors', 'test_continents', 'test_pcs', 'navigation'];
 
 export default {
   root: clientRoot,
