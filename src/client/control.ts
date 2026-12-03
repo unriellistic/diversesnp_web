@@ -200,11 +200,11 @@ const setChartColoring = (colorBy: string, popColors: Record<string, string>, su
 // chart axes, set domain based on the retrieved data
 var x = d3.scaleLinear()
   .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimX + 4]) as [number, number])
-  .range([0, axis_width]);
+  .range([25, axis_width + 25]);
 const xAxis = chart.append("g")
-     .attr("transform", `translate(25, ${chart_height - 100})`)
+     .attr("transform", `translate(0, ${chart_height - 100})`)
      .call(d3.axisBottom(x));
-
+     
 
 var y = d3.scaleLinear()
   .domain(d3.extent(data_subsets[activeSubset], d => +d[activeDimY + 4]) as [number, number])
@@ -429,8 +429,8 @@ for (const superPop in superPopToPops) {
       .data([pop])
       .attr("class", "legend popLegend " + pop)
       .attr("transform", `translate(${axis_width + 50 + x_offset}, ${y_offset})`)
-      // .on("mouseover", (event, d) => highlightPop(pop))
-      .on("mouseover", (event, d) => highlightSuperPop(superPop))
+      .on("mouseover", (event, d) => highlightPop(pop))
+      // .on("mouseover", (event, d) => highlightSuperPop(superPop))
       .on("mouseleave", resetHighlight);
 
     // invisible hit area behind the circle and label

@@ -43,6 +43,7 @@ fastify.get('/', (req, reply) => {
   return reply.html({
     ts_route: 'main',
     text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>The amount of genetic variation represented in each axis is shown in the axis labels.</p>
     <p>Hover over a point or label to highlight it.</p>`
   });
 });
@@ -52,6 +53,7 @@ fastify.get('/test1', (req, reply) => {
   return reply.html({
     ts_route: 'control',
     text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>The amount of genetic variation represented in each axis is shown in the axis labels.</p>
     <p>Hover over a point or label to highlight it.</p>`
   });
 });
@@ -61,6 +63,7 @@ fastify.get('/test2', (req, reply) => {
   return reply.html({
     ts_route: 'test_colors',
     text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>The amount of genetic variation represented in each axis is shown in the axis labels.</p>
     <p>Hover over a point or label to highlight it.</p>
     <p>Use the dropdown to toggle between a color scheme based on individual ancestries or large continental groups.</p>`
   });
@@ -71,6 +74,7 @@ fastify.get('/test3', (req, reply) => {
   return reply.html({
     ts_route: 'test_continents',
     text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>The amount of genetic variation represented in each axis is shown in the axis labels.</p>
     <p>Hover over a point or label to highlight it.</p>
     <p>Use the dropdown to toggle between viewing the diversity of the whole world or individual continents.</p>`
   });
@@ -80,6 +84,7 @@ fastify.get('/test4', (req, reply) => {
   reply.type('text/html');
   return reply.html({ts_route: 'test_pcs',
     text: `<p>A graph of human genetic diversity. Each point represents an individual, with their position on the map calculated from their DNA, and their color representing their ancestry.</p>
+    <p>The amount of genetic variation represented in each axis is shown in the axis labels.</p>
     <p>Hover over a point or label to highlight it.</p>
     <p>Use the dropdown to toggle between different dimensions of the data, which represent different aspects of diversity.</p>`
   });
