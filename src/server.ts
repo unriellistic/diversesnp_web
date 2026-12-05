@@ -91,9 +91,9 @@ fastify.get('/test4', (req, reply) => {
 });
 
 // Trial participant assignment: the first visitor to /trial_navigation gets
-// /test1, the second /test2, and so on, cycling. The assignment is stored in a
+// /test2, the second /test3, alternating. The assignment is stored in a
 // cookie so each participant keeps the same test page across visits.
-const TEST_ROUTES = ['/test1', '/test2', '/test3', '/test4'];
+const TEST_ROUTES = ['/test2', '/test3'];
 let participantCount = 0;
 
 fastify.get('/trial_navigation', (req, reply) => {

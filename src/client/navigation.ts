@@ -10,7 +10,7 @@ title.textContent = "DiverseSNP Trial";
 // the server injects this participant's assigned test page
 const data = (window as unknown as { __TRIAL_DATA__?: { testUrl: string } }).__TRIAL_DATA__;
 const testLink = data
-    ? `at <a href="${data.testUrl}">Test Site ${data.testUrl.replace("/test", "")}</a>`
+    ? `at <a target="_blank" href="${data.testUrl}">Test Site ${data.testUrl.replace("/test", "")}</a>`
     : "at [placeholder 2]";
 
 title.insertAdjacentHTML("afterend",
