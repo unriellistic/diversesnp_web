@@ -90,29 +90,14 @@ fastify.get('/test4', (req, reply) => {
   });
 });
 
-// Trial participant assignment: the first visitor to /trial_navigation gets
-// /test2, the second /test3, alternating. The assignment is stored in a
-// cookie so each participant keeps the same test page across visits.
-const TEST_ROUTES = ['/test2', '/test3'];
-let participantCount = 0;
-
+// Every visitor to /trial_navigation gets /test2.
 fastify.get('/trial_navigation', (req, reply) => {
   reply.type('text/html');
-
-  // read the existing assignment from the cookie, if any
-  const match = /(?:^|;\s*)trial_assignment=(\d+)/.exec(req.headers.cookie ?? '');
-  let idx = match ? parseInt(match[1], 10) : NaN;
-  if (!Number.isInteger(idx) || idx < 0 || idx >= TEST_ROUTES.length) {
-    // new participant: assign the next test page and set the cookie (30 days)
-    idx = participantCount++ % TEST_ROUTES.length;
-    reply.header('Set-Cookie',
-      `trial_assignment=${idx}; Path=/; Max-Age=2592000; SameSite=Lax`);
-  }
 
   return reply.html({
     ts_route: 'navigation',
     text: "",
-    data: { testUrl: TEST_ROUTES[idx] }
+    data: { testUrl: '/test2' }
   });
 })
 // #endregion
